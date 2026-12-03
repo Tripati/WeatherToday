@@ -17,11 +17,14 @@ plugins {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        google()
+        google {
+            content {
+                excludeGroupByRegex("org\\.jetbrains\\.kotlinx?(\\..*)?")
+            }
+        }
         mavenCentral()
     }
 }
 
 rootProject.name = "WeatherToday"
 include(":app", ":core:model", ":core:network", ":core:database", ":core:data", ":core:designsystem")
- 
