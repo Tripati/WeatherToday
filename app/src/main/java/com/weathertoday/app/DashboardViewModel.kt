@@ -142,6 +142,10 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
+    fun refreshOnResume() {
+        if (online.value) refresh(force = false)
+    }
+
     fun refresh(force: Boolean = true) {
         if (!preferences.value.loaded || preferences.value.demo != null || refreshJob?.isActive == true) return
         val city = state.value.city

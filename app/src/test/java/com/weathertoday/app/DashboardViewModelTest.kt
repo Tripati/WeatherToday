@@ -42,6 +42,35 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun resumeRechecksFreshnessWithoutAConnectivityChange() = testDashboard { model ->
+        val updated = cached.copy(updated = cached.updated + 1)
+        coEvery { weather.refresh(Bengaluru, false) } returnsMany listOf(cached, updated)
+        runCurrent()
+        assertEquals(cached, model.state.value.snapshot)
+
+        model.refreshOnResume()
+        runCurrent()
+
+        assertEquals(updated, model.state.value.snapshot)
+        coVerify(exactly = 2) { weather.refresh(Bengaluru, false) }
+        coVerify(exactly = 0) { weather.refresh(any(), true) }
+    }
+
+    @Test
+    fun resumeWhileOfflineDoesNotRequestWeather() = testDashboard { model ->
+        network.value = false
+        every { weather.observe(Bengaluru) } returns flowOf(cached)
+        runCurrent()
+
+        model.refreshOnResume()
+        runCurrent()
+
+        assertEquals(cached, model.state.value.snapshot)
+        assertTrue(model.state.value.offline)
+        coVerify(exactly = 0) { weather.refresh(any(), any()) }
+    }
+
+    @Test
     fun networkFailurePreservesCachedForecast() = testDashboard { model ->
         every { weather.observe(Bengaluru) } returns flowOf(cached)
         coEvery { weather.refresh(Bengaluru, false) } throws IOException()

@@ -62,6 +62,15 @@ class RepositoryTest {
             assertEquals(first, repository.observe(Bengaluru).first())
         }
         coVerify(exactly = 1) { dao.save(any<CachedForecast>()) }
+
+        cached.value = requireNotNull(cached.value).copy(updated = 0L)
+        coEvery { api.getForecast(any(), any(), any(), any(), any(), any()) } returns
+            ForecastResponseDto(Bengaluru.latitude, Bengaluru.longitude, "Asia/Kolkata",
+                currentDto = CurrentDto("2026-12-03T11:15", temperature2m = 26.0))
+        val refreshed = repository.refresh(Bengaluru, force = false)
+        assertEquals(26.0, refreshed.weather.currentWeather.temperature)
+        assertEquals(refreshed, repository.observe(Bengaluru).first())
+        coVerify(exactly = 2) { dao.save(any<CachedForecast>()) }
     }
 
     @Test
