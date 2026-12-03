@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "My Application"
-include(":app")
+rootProject.name = "WeatherToday"
+include(":app", ":core:model", ":core:network", ":core:database", ":core:data", ":core:designsystem")
  
