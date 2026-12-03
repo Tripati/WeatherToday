@@ -21,13 +21,14 @@ class WeatherRepositoryImpl(
 
     override suspend fun getForecast(latitude: Double, longitude: Double) = flow {
         val city = City(0, "", latitude, longitude, null, null)
-        try {
-            emit(Result.success(refresh(city, force = true).weather))
+        val result = try {
+            Result.success(refresh(city, force = true).weather)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            emit(Result.failure(error))
+            Result.failure(error)
         }
+        emit(result)
     }
 
     override fun observe(city: City) = dao.observe(city.coordinates).map { it?.snapshot() }
@@ -46,7 +47,7 @@ class WeatherRepositoryImpl(
         val requestedAt = System.currentTimeMillis()
         return refreshLocks[(key.hashCode() and Int.MAX_VALUE) % refreshLocks.size].withLock {
             val saved = if (city.deviceLocation) null else dao.cached(key)
-            if (saved != null && (saved.updated >= requestedAt ||
+            if (saved != null && (saved.updated > requestedAt ||
                     (!force && requestedAt - saved.updated in 0 until REFRESH_WINDOW_MS))) {
                 return@withLock saved.snapshot()
             }

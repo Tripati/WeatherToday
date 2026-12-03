@@ -45,3 +45,7 @@ graph TD
 ## Implemented test suites
 
 Use `testDebugUnitTest` for JUnit, MockK, Turbine, conversions and MockWebServer contract checks. Use `connectedDebugAndroidTest` for the package assertion and deterministic Compose demo journey. The latter verifies the demo dashboard, Fahrenheit and chart navigation. See the implementation status for executed results and journeys still awaiting automated coverage.
+
+## Production review regressions
+
+`DashboardViewModelTest` exercises the production dashboard and search flows with controlled dependencies, including HTTP retry, offline cache, in-flight cancellation, and manual city selection while a location request is pending. `RepositoryTest` checks forecast cache preservation, geocoding result and failure handling, and DataStore preferences with malformed values. The Open-Meteo contract suite covers omitted geocoding metadata. `ProductionDestinationsTest` drives loading, failure, and retry through the real Compose navigation and ViewModel with deterministic repository responses.

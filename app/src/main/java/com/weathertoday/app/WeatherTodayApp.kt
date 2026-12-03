@@ -39,13 +39,14 @@ private val tabs = linkedMapOf("Home" to "⌂", "Search" to "⌕", "Favourites" 
 
 @Composable
 fun WeatherTodayApp(model: DashboardViewModel, locate: () -> Unit, notice: String?,
-    locationSettings: Boolean, openSettings: () -> Unit) {
+    locationSettings: Boolean, cancelLocation: () -> Unit, openSettings: () -> Unit) {
     val navigation = rememberNavController()
     val route = navigation.currentBackStackEntryAsState().value?.destination?.route
     val weather by model.state.collectAsStateWithLifecycle()
     val prefs by model.preferences.collectAsStateWithLifecycle()
     val favourites by model.favourites.collectAsStateWithLifecycle()
     val temperatures by model.settings.temperatureUnit.collectAsStateWithLifecycle(TemperatureUnit.CELSIUS)
+    val preferenceError by model.preferenceError.collectAsStateWithLifecycle()
     val wind by model.settings.windSpeedUnit.collectAsStateWithLifecycle(WindSpeedUnit.KM_H)
     fun tab(name: String) = navigation.navigate(name) {
         popUpTo(navigation.graph.findStartDestination().id) { saveState = true }
@@ -53,6 +54,7 @@ fun WeatherTodayApp(model: DashboardViewModel, locate: () -> Unit, notice: Strin
         restoreState = true
     }
     fun select(city: City) {
+        cancelLocation()
         model.select(city)
         tab("Home")
     }
@@ -67,6 +69,7 @@ fun WeatherTodayApp(model: DashboardViewModel, locate: () -> Unit, notice: Strin
         }
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
+            preferenceError?.let { Text(it, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.error) }
             if (prefs.demo != null) {
                 Surface(color = MaterialTheme.colorScheme.tertiaryContainer) {
                     Text("Demo Mode · ${prefs.demo?.label}", Modifier.fillMaxWidth().padding(10.dp))
@@ -375,7 +378,11 @@ private fun SearchDestination(query: String, state: SearchUiState, recent: List<
                 item { Text("Popular cities", style = MaterialTheme.typography.titleMedium) }
                 items(popularCities) { CityItem(it) { select(it) } }
             }
-            SearchUiState.Loading -> item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            SearchUiState.Loading -> item {
+                LinearProgressIndicator(Modifier.fillMaxWidth().semantics {
+                    contentDescription = "Searching for cities"
+                })
+            }
             is SearchUiState.Error -> item { Panel { Text(state.message); Button(onClick = retry) { Text("Retry") } } }
             is SearchUiState.Results -> {
                 if (state.cities.isEmpty()) item { Panel { Text("No cities found") } }

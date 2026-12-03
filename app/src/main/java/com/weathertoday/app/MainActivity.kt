@@ -24,6 +24,7 @@ import com.weathertoday.app.domain.model.City
 import com.weathertoday.app.ui.theme.WeatherTodayTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlin.coroutines.resume
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -33,7 +34,19 @@ class MainActivity : ComponentActivity() {
     private val model: DashboardViewModel by viewModels()
     private var locationNotice by mutableStateOf<String?>(null)
     private var locationSettings by mutableStateOf(false)
+    private var locationJob: Job? = null
+    private var permissionPending = false
+
+    private fun cancelLocation() {
+        permissionPending = false
+        locationJob?.cancel()
+        locationNotice = null
+        locationSettings = false
+    }
+
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!permissionPending) return@registerForActivityResult
+        permissionPending = false
         if (granted) locate()
         else {
             locationSettings = !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_COARSE_LOCATION)
@@ -53,7 +66,7 @@ class MainActivity : ComponentActivity() {
                 else -> isSystemInDarkTheme()
             }
             WeatherTodayTheme(darkTheme = dark, dynamicColor = false) {
-                WeatherTodayApp(model, ::requestLocation, locationNotice, locationSettings) {
+                WeatherTodayApp(model, ::requestLocation, locationNotice, locationSettings, ::cancelLocation) {
                     startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                         Uri.fromParts("package", packageName, null)))
                 }
@@ -65,18 +78,21 @@ class MainActivity : ComponentActivity() {
         if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
             locate()
         } else {
+            permissionPending = true
             permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
         }
     }
 
     private fun locate() {
+        cancelLocation()
         if (!androidx.core.location.LocationManagerCompat.isLocationEnabled(getSystemService(LocationManager::class.java))) {
             locationNotice = "Turn on device location or choose a city in Search."
             return
         }
         locationSettings = false
         locationNotice = "Finding your location…"
-        lifecycleScope.launch {
+        val request = model.beginDeviceLocation()
+        locationJob = lifecycleScope.launch {
             val location = withTimeoutOrNull(8_000) {
                 suspendCancellableCoroutine<android.location.Location?> { continuation ->
                     val cancellation = CancellationTokenSource()
@@ -96,7 +112,7 @@ class MainActivity : ComponentActivity() {
             else {
                 locationNotice = null
                 model.selectDevice(City(0, "Current location", location.latitude, location.longitude,
-                    null, null, deviceLocation = true))
+                    null, null, deviceLocation = true), request)
             }
         }
     }

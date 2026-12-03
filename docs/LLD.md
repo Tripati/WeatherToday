@@ -85,3 +85,5 @@ Managed via Navigation Compose with type-safe route definitions:
 `DashboardViewModel` coordinates selected city, saved forecasts, connectivity, favourites, demo scenario and search. It exposes read-only flows that Compose collects with lifecycle awareness. The app recreates navigation state through Navigation Compose and restores the explicitly selected city through DataStore.
 
 The weather repository holds a fixed set of coordinate-keyed refresh locks. A pending request reuses a successful refresh completed while it was waiting. Automatic refresh reuses data younger than 30 minutes. Offline forecasts older than 24 hours show an out-of-date warning. The timestamp reflects retrieval and is written only after a successful response.
+
+The settings repository owns DataStore keys and serialization for the selected city, recents, units, theme, and demo selection. Invalid city or recent payloads fall back independently. Recent selections are merged inside the DataStore transaction. The ViewModel accepts a connectivity abstraction and invalidates pending device-location results when the user makes a newer city selection.

@@ -12,6 +12,31 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
 class OpenMeteoContractTest {
     @Test
+    fun geocodingAcceptsOmittedMetadataAndEmptyResults() = runTest {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody("""
+                {"results":[
+                    {"id":1,"name":"London","latitude":51.5,"longitude":-0.1},
+                    {"id":2,"name":"London","latitude":42.9,"longitude":-81.2,"admin1":"Ontario","country":"Canada"}
+                ]}
+            """.trimIndent()))
+            server.enqueue(MockResponse().setBody("{}"))
+            val json = Json { ignoreUnknownKeys = true }
+            val api = Retrofit.Builder().baseUrl(server.url("/"))
+                .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+                .build().create(WeatherApiService::class.java)
+
+            val cities = api.searchCities("London").results.orEmpty()
+            assertEquals(2, cities.size)
+            assertNull(cities[0].country)
+            assertNull(cities[0].adminRegion)
+            assertEquals("Ontario", cities[1].adminRegion)
+            assertEquals("Canada", cities[1].country)
+            assertTrue(api.searchCities("Unknown").results.isNullOrEmpty())
+        }
+    }
+
+    @Test
     fun forecastPreservesMissingAndNullMeasurements() = runTest {
         MockWebServer().use { server ->
             server.enqueue(MockResponse().setBody("""

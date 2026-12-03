@@ -55,6 +55,9 @@ object AppModule {
         SearchRepositoryImpl(service("https://geocoding-api.open-meteo.com/", client, json))
 
     @Provides
-    fun settings(@ApplicationContext context: Context): SettingsRepository =
-        SettingsRepositoryImpl(context.dataStore)
+    fun connectivity(monitor: NetworkMonitor): ConnectivityMonitor = monitor
+
+    @Provides
+    fun settings(@ApplicationContext context: Context, json: Json): SettingsRepository =
+        SettingsRepositoryImpl(context.dataStore, json)
 }

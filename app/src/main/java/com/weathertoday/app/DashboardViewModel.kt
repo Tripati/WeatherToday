@@ -1,24 +1,14 @@
 package com.weathertoday.app
 
-import android.content.Context
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.weathertoday.app.data.repository.*
 import com.weathertoday.app.domain.model.*
 import com.weathertoday.app.domain.repository.*
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.encodeToString
 
 data class DashboardState(
     val city: City = Bengaluru,
@@ -43,11 +33,9 @@ class DashboardViewModel @Inject constructor(
     private val repository: WeatherRepository,
     val settings: SettingsRepository,
     private val search: SearchRepository,
-    private val json: Json,
-    @ApplicationContext context: Context
+    network: ConnectivityMonitor
 ) : ViewModel() {
-    private val store = context.dataStore
-    private val connectivity = context.getSystemService(ConnectivityManager::class.java)
+    private var locationRequest = 0L
     private val deviceCity = MutableStateFlow<City?>(null)
     private val _state = MutableStateFlow(DashboardState())
     val state = _state.asStateFlow()
@@ -60,12 +48,12 @@ class DashboardViewModel @Inject constructor(
     val favouriteWeather = _favouriteWeather.asStateFlow()
     val favourites = repository.favourites.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    val preferences = store.data.map { prefs ->
+    val preferences = settings.dashboardPreferences.map { prefs ->
         DashboardPreferences(
-            prefs[THEME] ?: "System",
-            DemoScenario.entries.find { it.name == prefs[DEMO] },
-            prefs[CITY]?.let { json.decodeFromString<City>(it) },
-            prefs[RECENT]?.let { json.decodeFromString<List<City>>(it) }.orEmpty(),
+            prefs.theme,
+            DemoScenario.entries.find { it.name == prefs.demoScenario },
+            prefs.city,
+            prefs.recents,
             loaded = true
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, DashboardPreferences())
@@ -95,23 +83,7 @@ class DashboardViewModel @Inject constructor(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SearchUiState.Idle)
 
-    private val online = callbackFlow {
-        fun update() {
-            trySend(connectivity.getNetworkCapabilities(connectivity.activeNetwork)
-                ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true)
-        }
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-                trySend(capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED))
-            }
-            override fun onLost(network: Network) {
-                trySend(false)
-            }
-        }
-        connectivity.registerDefaultNetworkCallback(callback)
-        update()
-        awaitClose { connectivity.unregisterNetworkCallback(callback) }
-    }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    private val online = network.online.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     init {
         viewModelScope.launch {
@@ -207,37 +179,41 @@ class DashboardViewModel @Inject constructor(
     fun query(value: String) { _query.value = value }
     fun retrySearch() { searchRetry.update { it + 1 } }
     fun select(city: City) {
+        locationRequest++
         if (preferences.value.demo != null) {
             val index = popularCities.indexOfFirst { it.coordinates == city.coordinates }
             demo(DemoScenario.entries.take(4).getOrNull(index) ?: DemoScenario.SUNNY)
             return
         }
-        viewModelScope.launch {
-            store.edit {
-                it[CITY] = json.encodeToString(City.serializer(), city)
-                val recent = (listOf(city) + preferences.value.recent).distinctBy(City::coordinates).take(6)
-                it[RECENT] = json.encodeToString(recent)
-            }
+        savePreference {
+            settings.selectCity(city)
             deviceCity.value = null
         }
     }
-    fun selectDevice(city: City) { deviceCity.value = city }
+    fun beginDeviceLocation(): Long = ++locationRequest
+
+    fun selectDevice(city: City, request: Long) {
+        if (request == locationRequest) deviceCity.value = city
+    }
     fun favourite(city: City, saved: Boolean) = viewModelScope.launch {
         if (!city.deviceLocation) repository.saveFavourite(city, saved)
     }
-    fun temperature(unit: TemperatureUnit) = viewModelScope.launch { settings.setTemperatureUnit(unit) }
-    fun wind(unit: WindSpeedUnit) = viewModelScope.launch { settings.setWindSpeedUnit(unit) }
-    fun theme(value: String) = viewModelScope.launch { store.edit { it[THEME] = value } }
-    fun demo(value: DemoScenario?) = viewModelScope.launch {
-        store.edit { if (value == null) it.remove(DEMO) else it[DEMO] = value.name }
-    }
-    fun clearRecent() = viewModelScope.launch { store.edit { it.remove(RECENT) } }
+    fun temperature(unit: TemperatureUnit) = savePreference { settings.setTemperatureUnit(unit) }
+    fun wind(unit: WindSpeedUnit) = savePreference { settings.setWindSpeedUnit(unit) }
+    fun theme(value: String) = savePreference { settings.setTheme(value) }
+    fun demo(value: DemoScenario?) = savePreference { settings.setDemoScenario(value?.name) }
+    fun clearRecent() = savePreference { settings.clearRecentCities() }
 
-    private companion object {
-        val CITY = stringPreferencesKey("selected_city")
-        val RECENT = stringPreferencesKey("recent_cities")
-        val DEMO = stringPreferencesKey("demo_scenario")
-        val THEME = stringPreferencesKey("theme")
+    private val _preferenceError = MutableStateFlow<String?>(null)
+    val preferenceError = _preferenceError.asStateFlow()
+
+    private fun savePreference(save: suspend () -> Unit) = viewModelScope.launch {
+        try {
+            save()
+            _preferenceError.value = null
+        } catch (_: java.io.IOException) {
+            _preferenceError.value = "Could not save your preference. Try again."
+        }
     }
 }
 

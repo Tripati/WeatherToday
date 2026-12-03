@@ -14,6 +14,6 @@ data class CityDto(
     val name: String,
     val latitude: Double,
     val longitude: Double,
-    val country: String?,
-    @SerialName("admin1") val adminRegion: String?
+    val country: String? = null,
+    @SerialName("admin1") val adminRegion: String? = null
 )

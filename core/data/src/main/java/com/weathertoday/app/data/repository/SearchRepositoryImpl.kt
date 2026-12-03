@@ -11,7 +11,7 @@ class SearchRepositoryImpl(
 ) : SearchRepository {
 
     override suspend fun searchCities(query: String): Flow<Result<List<City>>> = flow {
-        try {
+        val result = try {
             val response = apiService.searchCities(name = query)
             val cities = response.results?.map { dto ->
                 City(
@@ -23,11 +23,12 @@ class SearchRepositoryImpl(
                     adminRegion = dto.adminRegion
                 )
             } ?: emptyList()
-            emit(Result.success(cities))
+            Result.success(cities)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            emit(Result.failure(e))
+            Result.failure(e)
         }
+        emit(result)
     }
 }
