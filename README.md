@@ -21,3 +21,4 @@ Choose **Use location** to request approximate foreground location or **Search**
 - [Client demo](docs/CLIENT_DEMO.md)
 - [Requirements traceability](docs/REQUIREMENTS_TRACEABILITY.md)
 - [Implementation status](docs/IMPLEMENTATION_STATUS.md)
+- [Jira developer workflow](docs/JIRA_DEVELOPER_WORKFLOW.md)

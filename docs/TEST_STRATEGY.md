@@ -39,8 +39,8 @@ graph TD
 ---
 
 ## 4. Quality Gate & CI Verification
-- **Local Verification Command:** `./gradlew test lintDebug` must pass with zero errors or warnings before any pull request is opened.
-- **CI Enforcement:** GitHub Actions executes test suites and static analysis automatically on every PR targeting `develop` or `main`.
+- **Local verification:** Run `./gradlew testDebugUnitTest lintDebug assembleDebug` before opening a PR. Unit tests, lint, and debug assembly must pass with zero lint errors. Record lint warnings in the PR evidence and address warnings introduced by the change.
+- **CI Enforcement:** Android CI runs unit tests, lint, and debug assembly for PRs targeting `develop` and pushes to `develop` or `feature/**`. Manual dispatch remains available.
 
 ## Implemented test suites
 

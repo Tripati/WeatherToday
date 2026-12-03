@@ -1,0 +1,6 @@
+{
+  "name": "weathertoday-jira",
+  "version": "0.1.0",
+  "description": "WeatherToday Android story commands for Jira and GitHub.",
+  "commands": "./commands"
+}
