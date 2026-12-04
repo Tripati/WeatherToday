@@ -16,9 +16,9 @@ Keep the issue's working files under `~/.weathertoday-workflow/stories/WTH-16/`.
 
 ## Branch and release policy
 
-Create feature and bugfix branches from `develop` and open their PRs into `develop`. For a release, cut `release/<version>` from `develop` and open a release PR into `main`. Only release PRs target `main`. Human approval is required before merging.
+Create feature branches as `feat/WTH-<ticket-number>-<short-description>` and bugfix branches as `fix/WTH-<ticket-number>-<short-description>`. Branch from `develop`, open the PR into `develop`, and start commit messages and PR titles with the Jira key. For a release, cut `release/<version>` from `develop` and open a release PR into `main`. Only release PRs target `main`. Human approval is required before merging.
 
-Android CI runs for PRs targeting `develop` and pushes to `develop` or `feature/**`. A Jira-keyed `codex/` branch is checked when its PR targets `develop`. Manual dispatch remains available.
+Android CI runs for PRs targeting `develop` and pushes to `develop`, `feat/**`, `fix/**`, or legacy `feature/**` branches. Manual dispatch remains available.
 
 ## From Jira issue to pull request
 
@@ -51,4 +51,4 @@ Open the PR with the existing template. Include the Jira key, acceptance evidenc
 1. Import the issue and trace the geocoding DTO and its MockWebServer test.
 2. In the spec, expect omitted metadata to decode as null, supplied metadata to survive decoding, and an empty geocoding response to remain empty.
 3. Verify the actual source before making a change. The current checkout contains defaults in the [geocoding DTO](../core/network/src/main/java/com/weathertoday/app/data/remote/dto/GeocodingResponseDto.kt) and a [contract test](../core/network/src/test/java/com/weathertoday/app/data/remote/OpenMeteoContractTest.kt). If the requirement is already satisfied, record evidence for the existing change and verify any remaining Jira acceptance criteria.
-4. For a baseline that still has the defect, use `codex/WTH-16-geocoding-optional-metadata` after approval. Focus verification with `./gradlew :core:network:testDebugUnitTest`, then run the project checks relevant to the change. Use the Jira key in the PR title and link the contract test as acceptance evidence.
+4. For a baseline that still has the defect, use `fix/WTH-16-geocoding-optional-metadata` after approval. Focus verification with `./gradlew :core:network:testDebugUnitTest`, then run the project checks relevant to the change. Use the Jira key in the PR title and link the contract test as acceptance evidence.

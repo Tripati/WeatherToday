@@ -40,7 +40,7 @@ graph TD
 
 ## 4. Quality Gate & CI Verification
 - **Local verification:** Run `./gradlew testDebugUnitTest lintDebug assembleDebug` before opening a PR. Unit tests, lint, and debug assembly must pass with zero lint errors. Record lint warnings in the PR evidence and address warnings introduced by the change.
-- **CI Enforcement:** Android CI runs unit tests, lint, and debug assembly for PRs targeting `develop` and pushes to `develop` or `feature/**`. Manual dispatch remains available.
+- **CI Enforcement:** Android CI runs unit tests, lint, and debug assembly for PRs targeting `develop` and pushes to `develop`, `feat/**`, `fix/**`, or legacy `feature/**` branches. Manual dispatch remains available.
 
 ## Implemented test suites
 
