@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WeatherToday · Jira workflow</title>
+<style>
+  :root { color-scheme: light dark; --paper: light-dark(#f5f7fa,#111720); --panel: light-dark(#fff,#192331); --ink: light-dark(#182331,#eef4fb); --muted: light-dark(#465970,#b4c4d6); --edge: light-dark(#cbd7e4,#46566c); --accent: light-dark(#155dbc,#8abfff); --selected: light-dark(#e8f1ff,#223b59); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.55 system-ui, sans-serif; }
+  main { width: min(64rem, 100%); margin: auto; padding: clamp(1rem, 4vw, 3rem); }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: clamp(1.8rem, 5vw, 3.15rem); line-height: 1.15; letter-spacing: -.035em; }
+  header p, .panel p, .panel dl, .controls { margin-top: .75rem; }
+  header p, dt, .status { color: var(--muted); }
+  .stages { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .55rem; padding: 0; margin: 1.5rem 0 .75rem; }
+  button { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--edge); border-radius: .55rem; min-height: 2.75rem; padding: .45rem .8rem; }
+  button[aria-current="step"] { background: var(--selected); border-color: var(--accent); }
+  button:disabled { opacity: .55; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .stages button { width: 100%; text-align: left; height: 100%; overflow-wrap: anywhere; }
+  .stages span { color: var(--muted); margin-right: .35rem; font-variant-numeric: tabular-nums; }
+  .track { background: var(--edge); height: .25rem; border-radius: 1rem; overflow: hidden; margin-bottom: 1rem; }
+  .fill { background: var(--accent); width: 12.5%; height: 100%; transition: width .38s ease; }
+  .panel { background: var(--panel); border: 1px solid var(--edge); border-radius: .85rem; padding: clamp(1rem, 3vw, 1.6rem); }
+  .panel.enter { animation: arrive .33s ease-out; }
+  @keyframes arrive { from { transform: translateY(.45rem); opacity: .65; } to { transform: translateY(0); opacity: 1; } }
+  .panel h2 { line-height: 1.2; margin-top: .4rem; }
+  .panel dl { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: .65rem 1.4rem; margin-bottom: 0; }
+  .panel dd { margin: .15rem 0 0; }
+  .command, .prompt { display: block; overflow-wrap: anywhere; }
+  .command { color: var(--accent); font-size: 1.1em; }
+  .prompt-box { background: var(--paper); border-radius: .5rem; padding: .75rem; }
+  .controls { display: flex; gap: .55rem; flex-wrap: wrap; align-items: center; }
+  .controls a { color: var(--accent); margin-left: auto; }
+  @media (max-width: 34rem) { .stages { grid-template-columns: repeat(2, minmax(0, 1fr)); } .panel dl { grid-template-columns: 1fr; } .controls a { margin-left: 0; } }
+  @media (prefers-reduced-motion: reduce) { .fill { transition: none; } .panel.enter { animation: none; } }
+</style>
+</head>
+<body>
+<main id="jira-walkthrough">
+  <header>
+    <h1>From Jira story to GitHub PR</h1>
+    <p>WeatherToday Android · WTH-16 example. Slash commands use the WeatherToday Cursor plugin. Codex uses the WeatherToday Jira skill or the direct prompt shown at each step.</p>
+  </header>
+  <nav aria-label="Developer workflow steps"><ol class="stages"></ol></nav>
+  <div class="track" aria-hidden="true"><div class="fill"></div></div>
+  <section class="panel" aria-labelledby="stage-title">
+    <div class="status" aria-live="polite"></div>
+    <h2 id="stage-title"></h2>
+    <p><code class="command"></code></p>
+    <dl>
+      <div><dt>Developer action</dt><dd class="action"></dd></div>
+      <div><dt>Output</dt><dd class="output"></dd></div>
+    </dl>
+    <p>Codex skill <code class="skill-command"></code></p>
+    <p class="prompt-box">Direct prompt to paste in Codex <code class="prompt"></code></p>
+  </section>
+  <div class="controls">
+    <button data-action="previous" type="button">Previous</button>
+    <button data-action="next" type="button">Next</button>
+    <button data-action="play" type="button">Play walkthrough</button>
+    <a href="JIRA_DEVELOPER_WORKFLOW.md">Developer guide</a>
+  </div>
+  <noscript><p>Enable JavaScript for the walkthrough, or read the developer guide.</p></noscript>
+</main>
+<script>
+  const root = document.getElementById("jira-walkthrough");
+  const steps = [
+    { id: "setup", title: "Set up", action: "Open the WeatherToday checkout and confirm Jira, GitHub, JDK, and Android SDK access.", output: "Environment ready or a specific blocker.", request: "Check my WeatherToday development setup." },
+    { id: "my-work", title: "Find work", action: "Find assigned unfinished Jira work. Skip this step when you know the issue key.", output: "Assigned WTH issues and their current statuses.", request: "Show my assigned unfinished WeatherToday Jira issues." },
+    { id: "start-story", title: "Import story", action: "Read the Jira acceptance criteria for optional geocoding metadata. Confirm missing requirements.", output: "Local story.md and stage.md for WTH-16.", request: "Start WTH-16 and report any missing acceptance criteria." },
+    { id: "research", title: "Research code", action: "Trace geocoding decoding and inspect the MockWebServer contract test.", output: "research.md with the affected files and evidence of the existing fix.", request: "Research WTH-16 against the checkout and record what already exists." },
+    { id: "plan", title: "Plan and approve", action: "Review the scope and tests. Explicitly approve the spec before implementation.", output: "spec.md mapping Jira criteria to verification, with approval recorded.", request: "Plan WTH-16 from the story and research. Stop for my approval." },
+    { id: "implement", title: "Implement and test", action: "After approval, use a Jira-keyed branch for remaining changes. WTH-16 already has DTO defaults and a regression test in the checkout.", output: "Implementation or existing-fix evidence. Record unit tests, lint, debug build, and applicable instrumentation.", request: "Follow the approved WTH-16 spec. Verify the existing fix before editing." },
+    { id: "local-pr-review", title: "Review changes", action: "Review the full diff against the agreed PR base. Resolve findings and verify each Jira criterion.", output: "Review findings and acceptance evidence.", request: "Review the WTH-16 change against its intended PR base and acceptance criteria." },
+    { id: "create-pr", title: "Open PR and hand off", action: "Authorize any push, PR creation, and Jira update. If WTH-16 is already fixed, use existing evidence instead of opening an empty PR.", output: "GitHub evidence linked to Jira. Human review and verified acceptance precede closure.", request: "Prepare the WTH-16 PR handoff and report what needs authorization." },
+  ];
+  const stageList = root.querySelector(".stages");
+  const panel = root.querySelector(".panel");
+  const previous = root.querySelector('[data-action="previous"]');
+  const next = root.querySelector('[data-action="next"]');
+  const play = root.querySelector('[data-action="play"]');
+  let index = 0;
+  let timer = null;
+
+  const stageButtons = steps.map((step, position) => {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    const number = document.createElement("span");
+    button.type = "button";
+    number.textContent = String(position + 1).padStart(2, "0");
+    button.append(number, step.title);
+    button.addEventListener("click", () => navigate(position));
+    item.append(button);
+    stageList.append(item);
+    return button;
+  });
+
+  function showStep(position, animate) {
+    index = position;
+    const step = steps[index];
+    const slashArguments = index >= 2 ? " WTH-16" : "";
+    panel.querySelector(".status").textContent = `Step ${index + 1} of ${steps.length}`;
+    panel.querySelector("h2").textContent = step.title;
+    panel.querySelector(".command").textContent = `/${step.id}${slashArguments}`;
+    panel.querySelector(".skill-command").textContent = `$weathertoday-jira ${step.id}${slashArguments}`;
+    panel.querySelector(".action").textContent = step.action;
+    panel.querySelector(".output").textContent = step.output;
+    panel.querySelector(".prompt").textContent =
+      `Read AGENTS.md and workflow/teams/android/commands/${step.id}.md. ${step.request}`;
+    root.querySelector(".fill").style.width = `${100 * (index + 1) / steps.length}%`;
+    stageButtons.forEach((button, position) => {
+      if (position === index) button.setAttribute("aria-current", "step");
+      else button.removeAttribute("aria-current");
+    });
+    previous.disabled = index === 0;
+    next.disabled = index === steps.length - 1;
+    if (animate) {
+      panel.classList.remove("enter");
+      void panel.offsetWidth;
+      panel.classList.add("enter");
+    }
+  }
+
+  function stop() {
+    if (timer !== null) window.clearInterval(timer);
+    timer = null;
+    play.textContent = index === steps.length - 1 ? "Replay walkthrough" : "Play walkthrough";
+  }
+
+  function navigate(position) {
+    showStep(position, true);
+    stop();
+  }
+
+  previous.addEventListener("click", () => navigate(index - 1));
+  next.addEventListener("click", () => navigate(index + 1));
+  play.addEventListener("click", () => {
+    if (timer !== null) {
+      stop();
+      return;
+    }
+    if (index === steps.length - 1) showStep(0, true);
+    play.textContent = "Pause walkthrough";
+    timer = window.setInterval(() => {
+      showStep(index + 1, true);
+      if (index === steps.length - 1) stop();
+    }, 7500);
+  });
+  showStep(0, false);
+</script>
+</body>
+</html>

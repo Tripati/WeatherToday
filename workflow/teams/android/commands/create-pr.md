@@ -1,0 +1,3 @@
+# Create PR
+
+Verify the approved scope, completed checks, and clean story diff. For a feature or bugfix, compare against `develop` and set the PR base explicitly to `develop`. If the requested base is different, resolve the mismatch before opening the PR. Release promotion follows the separate policy in the GitHub integration. Stage only story changes. With authorization, commit or push as needed and create the PR using the [GitHub integration](../../../integrations/github.md). Record the PR URL in the local stage. With Jira write authorization, link the PR and verification evidence and apply the available review transition using the [Jira integration](../../../integrations/jira.md). Human review and project closure happen after the PR handoff.
